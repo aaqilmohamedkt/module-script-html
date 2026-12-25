@@ -15,6 +15,21 @@ export interface InstallOptions {
 
 let installed = false;
 
+function isHtmlModuleFailure(target: EventTarget | null): boolean {
+  if (typeof window.HTMLScriptElement === "undefined" || !(target instanceof window.HTMLScriptElement)) {
+    return false;
+  }
+  if (target.type.toLowerCase() !== "module" || !target.src) return false;
+
+  // A script element can emit a plain Event with no MIME diagnostic.
+  // Don't infer HTML from a generic load failure or an older request.
+  const entries = window.performance?.getEntriesByName?.(target.src, "resource");
+  const latest = entries?.[entries.length - 1];
+  if (!latest || !("initiatorType" in latest) || latest.initiatorType !== "script") return false;
+  if (!("contentType" in latest) || typeof latest.contentType !== "string") return false;
+  return latest.contentType.split(";", 1)[0].trim().toLowerCase() === "text/html";
+}
+
 export function installModuleScriptHtml(options?: InstallOptions): () => void {
   if (typeof window === "undefined") return () => {};
   if (installed) return () => {};
@@ -25,20 +40,23 @@ export function installModuleScriptHtml(options?: InstallOptions): () => void {
   const onBeforeReload = options?.onBeforeReload;
   const target = window;
   const onError = (event: ErrorEvent) => {
-    reloadOnce(event.error ?? event.message, onBeforeReload);
+    const error = event.error ?? event.message;
+    if (isModuleScriptHtml(error)) reloadOnce(error, onBeforeReload);
+    else if (isHtmlModuleFailure(event.target)) reloadOnce(event, onBeforeReload);
   };
   const onUnhandledRejection = (event: PromiseRejectionEvent) => {
-    reloadOnce(event.reason, onBeforeReload);
+    if (isModuleScriptHtml(event.reason)) reloadOnce(event.reason, onBeforeReload);
   };
 
-  target.addEventListener("error", onError);
+  // Resource errors on script elements do not bubble.
+  target.addEventListener("error", onError, true);
   target.addEventListener("unhandledrejection", onUnhandledRejection);
 
   let active = true;
   return () => {
     if (!active) return;
     active = false;
-    target.removeEventListener("error", onError);
+    target.removeEventListener("error", onError, true);
     target.removeEventListener("unhandledrejection", onUnhandledRejection);
     installed = false;
   };
@@ -97,7 +115,6 @@ function clearOnceGuardForNewDeploy(): void {
 }
 
 function reloadOnce(error: unknown, onBeforeReload?: (error: unknown) => void): void {
-  if (!isModuleScriptHtml(error)) return;
   try {
     if (sessionStorage.getItem(ONCE_KEY)) return;
     const previous = previousDeployId();
