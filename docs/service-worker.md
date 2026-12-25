@@ -1,6 +1,6 @@
 # Service Worker and Workbox stale module recovery
 
-A service worker can keep serving the previous deploy's HTML (or answer a module request with the app shell) after a new deploy removes the old hashed chunks. The browser then fails to load a module script that was served as HTML — exactly what this package recovers from with one reload. This guide shows how to stop the stale response at the source and how to pair recovery with a service-worker update.
+A service worker can keep serving the previous deploy's HTML (or answer a module request with the app shell) after a new deploy removes the old hashed chunks. The browser then fails to load a module script that was served as HTML, which is exactly what this package recovers from with one reload. This guide shows how to stop the stale response at the source and how to pair recovery with a service-worker update.
 
 ## How stale module responses happen
 
@@ -52,5 +52,5 @@ Avoid reload loops:
 
 1. Open **Application → Service Workers** and confirm which worker is active and whether a new one is waiting.
 2. In **Application → Cache Storage**, check the precache for the current deploy's `index.html` and hashed chunk names; delete stale caches and reload to reproduce the fresh-install path.
-3. In the **Network** tab, request a deleted chunk URL and confirm the response is not `200 text/html` from the service worker.
+3. In the **Network** tab, request a deleted chunk URL and confirm the response is not `200 text/html` from the service worker: check the **Size** column, since `(ServiceWorker)` there means the worker answered it, while a fresh `404` (or the new chunk) means the stale fallback is gone. If it still fails, the console shows `Failed to load module script: Expected a JavaScript-or-Wasm module script but the server responded with a MIME type of "text/html"`; see the [error reference](error-reference.md).
 4. Use **Update on reload** and **Bypass for network** while developing to separate service-worker caching from server/CDN caching; see [CDN and server caching](cdn-and-server-caching.md) for the server side.
