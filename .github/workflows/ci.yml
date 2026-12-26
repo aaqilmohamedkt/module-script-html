@@ -30,3 +30,4 @@ jobs:
       - run: npm test
         env:
           NODE_OPTIONS: ${{ matrix.node == 20 && '--import=tsx' || '' }}
+      - run: npm run smoke:pack
