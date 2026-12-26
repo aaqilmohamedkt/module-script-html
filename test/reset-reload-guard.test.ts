@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { resetReloadGuard } from "../src/deploy.ts";
-import { resetReloadGuard as resetFromIndex } from "../src/index.ts";
+
 
 function stubStorage(seed: Record<string, string> = {}) {
   const map = new Map(Object.entries(seed));
@@ -25,7 +25,7 @@ describe("resetReloadGuard", () => {
 
   it("clears only the custom key guard", () => {
     const map = stubStorage({ "app:once": "1", "module-script-html:once": "1" });
-    resetFromIndex("app");
+    resetReloadGuard("app");
     assert.equal(map.has("app:once"), false);
     assert.equal(map.has("module-script-html:once"), true);
   });
