@@ -71,7 +71,7 @@ function stubBrowser(t: { after: (fn: () => void) => void }) {
   const fireError = () => {
     const event = Object.assign(new Event("error"), {
       message:
-        "Failed to fetch dynamically imported module: https://example.com/assets/chunk-abc.js",
+        "Failed to load module script: Expected a JavaScript module script but the server responded with a MIME type of "text/html".",
     });
     for (const fn of listeners.get("error") ?? []) fn(event);
   };
