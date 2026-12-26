@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
-import { resetReloadGuard } from "../src/deploy";
-import { resetReloadGuard as resetFromIndex } from "../src/index";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { resetReloadGuard } from "../src/deploy.ts";
+import { resetReloadGuard as resetFromIndex } from "../src/index.ts";
 
 function stubStorage(seed: Record<string, string> = {}) {
   const map = new Map(Object.entries(seed));
@@ -19,14 +20,14 @@ describe("resetReloadGuard", () => {
   it("clears the default once guard", () => {
     const map = stubStorage({ "module-script-html:once": "1" });
     resetReloadGuard();
-    expect(map.has("module-script-html:once")).toBe(false);
+    assert.equal(map.has("module-script-html:once"), false);
   });
 
   it("clears only the custom key guard", () => {
     const map = stubStorage({ "app:once": "1", "module-script-html:once": "1" });
     resetFromIndex("app");
-    expect(map.has("app:once")).toBe(false);
-    expect(map.has("module-script-html:once")).toBe(true);
+    assert.equal(map.has("app:once"), false);
+    assert.equal(map.has("module-script-html:once"), true);
   });
 
   it("does not throw when storage throws", () => {
@@ -35,6 +36,6 @@ describe("resetReloadGuard", () => {
       value: { removeItem: () => { throw new Error("denied"); } },
       configurable: true,
     });
-    expect(() => resetReloadGuard()).not.toThrow();
+    assert.doesNotThrow(() => resetReloadGuard());
   });
 });
